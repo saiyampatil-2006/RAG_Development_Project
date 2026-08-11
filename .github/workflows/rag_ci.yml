@@ -1,0 +1,33 @@
+name: Production RAG CI Evaluation Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  rag-evaluation-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Pytest Unit & Integration Tests
+        run: |
+          pytest tests/ --verbose
+
+      - name: Execute CI Quality Gate RAG Evaluation
+        run: |
+          python evals/eval_ci.py

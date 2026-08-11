@@ -1,0 +1,44 @@
+[
+  {
+    "id": "q1",
+    "query": "What encryption standard is required for customer PII data at rest?",
+    "target_doc": "cloud_sec_policy.md",
+    "target_section": "2.1 Customer PII & Financial Data",
+    "expected_keywords": ["envelope encryption", "CMEK", "AES-256-GCM"]
+  },
+  {
+    "id": "q2",
+    "query": "What is the rate limit for Enterprise Merchant Tier API keys?",
+    "target_doc": "fintech_api_spec.md",
+    "target_section": "1.1 Rate Limiting",
+    "expected_keywords": ["5,000 requests", "minute"]
+  },
+  {
+    "id": "q3",
+    "query": "How does the gateway enforce idempotency on instant settlement POST requests?",
+    "target_doc": "fintech_api_spec.md",
+    "target_section": "2.2 Idempotency Rules",
+    "expected_keywords": ["idempotency_key", "Redis", "TTL"]
+  },
+  {
+    "id": "q4",
+    "query": "What is the maximum inactivity timeout for production console sessions?",
+    "target_doc": "cloud_sec_policy.md",
+    "target_section": "1.1 Multi-Factor Authentication (MFA)",
+    "expected_keywords": ["15 minutes", "inactivity"]
+  },
+  {
+    "id": "q5",
+    "query": "What database replication model is used for cross-region synchronization?",
+    "target_doc": "enterprise_architecture.md",
+    "target_section": "1.1 Multi-Region Database Sync",
+    "expected_keywords": ["Aurora", "replication"]
+  },
+  {
+    "id": "q6",
+    "query": "What retry schedule is used before sending failed webhooks to the Dead Letter Queue?",
+    "target_doc": "fintech_api_spec.md",
+    "target_section": "3. Webhook Delivery System",
+    "expected_keywords": ["5 failed attempts", "Dead Letter Queue"]
+  }
+]

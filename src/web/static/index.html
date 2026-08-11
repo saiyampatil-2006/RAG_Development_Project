@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production RAG - Ask My Docs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="navbar">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <div class="logo-text">
+          <h1>Ask My Docs <span class="badge-prod">Enterprise RAG</span></h1>
+          <p class="subtitle">Hybrid Search (BM25 + Vector) • Cross-Encoder Rerank • Citation Enforcement • CI-Gated</p>
+        </div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="tab-playground">💬 Playground</button>
+        <button class="nav-btn" data-tab="tab-kb">📁 Knowledge Base</button>
+        <button class="nav-btn" data-tab="tab-architecture">📐 Architecture</button>
+        <button class="nav-btn" data-tab="tab-evals">📊 CI & Evals</button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="content-wrapper">
+      
+      <!-- TAB 1: ASK PLAYGROUND -->
+      <section id="tab-playground" class="tab-content active">
+        <div class="search-box-card">
+          <div class="search-input-wrapper">
+            <input type="text" id="query-input" placeholder="Ask a question about enterprise cloud security, fintech settlement APIs, or platform architecture..." />
+            <button id="btn-submit-query" class="btn-primary">Ask Docs 🚀</button>
+          </div>
+          
+          <div class="sample-queries">
+            <span class="sample-label">Sample Enterprise Queries:</span>
+            <button class="chip-query" data-query="What encryption standard is required for customer PII data at rest?">🔐 PII Encryption Standard</button>
+            <button class="chip-query" data-query="What is the rate limit for Enterprise Merchant Tier API keys?">⚡ Merchant Rate Limits</button>
+            <button class="chip-query" data-query="How does the gateway enforce idempotency on instant settlement POST requests?">🔄 Settlement Idempotency</button>
+            <button class="chip-query" data-query="What retry schedule is used before sending failed webhooks to the Dead Letter Queue?">📦 Webhook Retry Schedule</button>
+          </div>
+
+          <div class="settings-bar">
+            <label class="toggle-control">
+              <input type="checkbox" id="chk-use-gemini">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Use Live Gemini API (gemini-2.5-flash)</span>
+            </label>
+            <div id="gemini-key-input-wrap" class="hidden">
+              <input type="password" id="gemini-api-key" placeholder="Optional: GEMINI_API_KEY override" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Loader -->
+        <div id="query-loader" class="loader-container hidden">
+          <div class="spinner"></div>
+          <p>Running Hybrid Search (BM25 + Vector) ➔ Cross-Encoder Reranker ➔ Citation Guardrail...</p>
+        </div>
+
+        <!-- Results Display -->
+        <div id="results-wrapper" class="results-layout hidden">
+          
+          <!-- Column Left: Generated Grounded Answer & Citation Report -->
+          <div class="main-answer-card">
+            <div class="card-header">
+              <h2>Grounded System Response</h2>
+              <span id="badge-gen-mode" class="badge-info">Local Grounded Engine</span>
+            </div>
+
+            <div id="answer-body" class="answer-body"></div>
+
+            <div class="citation-guardrail-summary">
+              <h3>🛡️ Citation Enforcement & Grounding Report</h3>
+              <div class="metrics-row">
+                <div class="metric-pill">
+                  <span class="metric-val" id="val-faithfulness">0%</span>
+                  <span class="metric-lbl">Faithfulness</span>
+                </div>
+                <div class="metric-pill">
+                  <span class="metric-val" id="val-cit-precision">0%</span>
+                  <span class="metric-lbl">Citation Precision</span>
+                </div>
+                <div class="metric-pill">
+                  <span class="metric-val" id="val-cit-recall">0%</span>
+                  <span class="metric-lbl">Citation Recall</span>
+                </div>
+                <div class="metric-pill">
+                  <span class="metric-val" id="val-latency">0 ms</span>
+                  <span class="metric-lbl">Latency</span>
+                </div>
+              </div>
+              <div id="claims-verification-list" class="claims-list"></div>
+            </div>
+          </div>
+
+          <!-- Column Right: Reranked Chunks & Hybrid Search Breakdown -->
+          <div class="retrieval-breakdown-card">
+            <div class="card-header">
+              <h2>RAG Retrieval & Scoring Breakdown</h2>
+              <span class="badge-sub">Top Cross-Encoder Candidates</span>
+            </div>
+            
+            <div id="chunks-list" class="chunks-accordion"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 2: KNOWLEDGE BASE -->
+      <section id="tab-kb" class="tab-content">
+        <div class="kb-header">
+          <div>
+            <h2>Indexed Enterprise Knowledge Base</h2>
+            <p>Documents partitioned into header-aware semantic markdown chunks.</p>
+          </div>
+          <button id="btn-open-upload" class="btn-secondary">+ Add Document</button>
+        </div>
+
+        <div id="kb-docs-grid" class="docs-grid"></div>
+
+        <!-- Add Doc Modal -->
+        <div id="modal-upload" class="modal-overlay hidden">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h3>Add Custom Document to Index</h3>
+              <button id="btn-close-upload" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+              <input type="text" id="upload-filename" placeholder="Filename (e.g. disaster_recovery_plan.md)" />
+              <textarea id="upload-content" rows="8" placeholder="Paste Markdown content here..."></textarea>
+            </div>
+            <div class="modal-footer">
+              <button id="btn-submit-upload" class="btn-primary">Index Document</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PIPELINE ARCHITECTURE -->
+      <section id="tab-architecture" class="tab-content">
+        <div class="arch-card">
+          <h2>Enterprise Production RAG Architecture</h2>
+          <p>End-to-End Pipeline with BM25 + Vector Hybrid Retrieval, Reciprocal Rank Fusion, Cross-Encoder Reranking, and CI-Gated Evaluation.</p>
+
+          <div class="mermaid">
+            graph TD
+                A["📄 Raw Enterprise Docs (.md / .txt)"] --> B["✂️ Header-Aware Semantic Chunker"]
+                B --> C1["🔤 BM25 Sparse Indexer (rank_bm25)"]
+                B --> C2["🧠 Dense Vector Store (Cosine Embeddings)"]
+                
+                Q["❓ User Query"] --> C1
+                Q --> C2
+                
+                C1 --> D["🔀 Reciprocal Rank Fusion (RRF k=60)"]
+                C2 --> D
+                
+                D --> E["🎯 Cross-Encoder Reranker (Top-3 Selection)"]
+                E --> F["🤖 LLM Engine (Gemini / Grounded Engine)"]
+                F --> G["🛡️ Citation Enforcement & Verification"]
+                G --> H["✅ Grounded Response + Provenance Links"]
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CI & EVALS DASHBOARD -->
+      <section id="tab-evals" class="tab-content">
+        <div class="evals-header">
+          <div>
+            <h2>CI-Gated Evaluation Suite (RAG Triad)</h2>
+            <p>Automated regression benchmarks checking Faithfulness, Context Precision, and Citation Accuracy against golden dataset.</p>
+          </div>
+          <button id="btn-run-eval" class="btn-primary">▶ Run Live CI Benchmark</button>
+        </div>
+
+        <div id="eval-metrics-row" class="eval-grid hidden">
+          <div class="eval-card">
+            <span class="eval-title">Context Precision</span>
+            <span id="eval-val-cp" class="eval-num">--</span>
+            <span class="eval-target">Quality Gate Target: &ge; 80%</span>
+          </div>
+          <div class="eval-card">
+            <span class="eval-title">Faithfulness (Groundedness)</span>
+            <span id="eval-val-faith" class="eval-num">--</span>
+            <span class="eval-target">Quality Gate Target: &ge; 85%</span>
+          </div>
+          <div class="eval-card">
+            <span class="eval-title">Citation Precision</span>
+            <span id="eval-val-cit" class="eval-num">--</span>
+            <span class="eval-target">Quality Gate Target: &ge; 85%</span>
+          </div>
+          <div class="eval-card">
+            <span class="eval-title">P95 Latency</span>
+            <span id="eval-val-lat" class="eval-num">--</span>
+            <span class="eval-target">Quality Gate Target: &le; 1500 ms</span>
+          </div>
+        </div>
+
+        <div id="eval-table-container" class="eval-table-card hidden">
+          <h3>Golden Test Cases Benchmark Results</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Query</th>
+                <th>Target Document</th>
+                <th>Context Precision</th>
+                <th>Faithfulness</th>
+                <th>Latency</th>
+              </tr>
+            </thead>
+            <tbody id="eval-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
