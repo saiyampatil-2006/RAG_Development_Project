@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "data/sample_docs/**,evals/eval_dataset.json,src/web/static/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",

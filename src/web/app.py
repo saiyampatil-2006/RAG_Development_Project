@@ -23,7 +23,17 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DOCS_DIR = os.path.join(BASE_DIR, "data", "sample_docs")
 EVAL_DATASET_PATH = os.path.join(BASE_DIR, "evals", "eval_dataset.json")
 
-rag_pipeline = RAGPipeline(docs_dir=DOCS_DIR)
+if not os.path.exists(DOCS_DIR):
+    alt_docs = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "sample_docs"))
+    if os.path.exists(alt_docs):
+        DOCS_DIR = alt_docs
+
+if not os.path.exists(EVAL_DATASET_PATH):
+    alt_eval = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "evals", "eval_dataset.json"))
+    if os.path.exists(alt_eval):
+        EVAL_DATASET_PATH = alt_eval
+
+rag_pipeline = RAGPipeline(docs_dir=DOCS_DIR if os.path.exists(DOCS_DIR) else None)
 
 class QueryRequest(BaseModel):
     query: str
@@ -120,11 +130,20 @@ def run_eval_suite():
 
 # Serve static files
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if not os.path.exists(STATIC_DIR):
+    alt_static = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src", "web", "static"))
+    if os.path.exists(alt_static):
+        STATIC_DIR = alt_static
+
+if os.path.exists(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/")
 def read_root():
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    index_path = os.path.join(STATIC_DIR, "index.html") if os.path.exists(STATIC_DIR) else ""
+    if index_path and os.path.exists(index_path):
+        return FileResponse(index_path)
+    return JSONResponse({"status": "healthy", "service": "Enterprise RAG AskMyDocs API", "message": "Visit /docs for OpenAPI documentation"})
 
 if __name__ == "__main__":
     import uvicorn
