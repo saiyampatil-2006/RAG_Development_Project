@@ -1,11 +1,35 @@
+---
+title: Ask My Docs Enterprise RAG
+emoji: ⚡
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 8000
+pinned: false
+short_description: Production RAG with Hybrid Search, Cross-Encoder Reranking & Citation Guardrails
+---
+
 # Enterprise Production RAG Application ("Ask My Docs")
+
+[![HuggingFace Spaces Live 24/7](https://img.shields.io/badge/🤗_24/7_Resume_URL-saiyampatil/ask--my--docs--rag-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/saiyampatil/ask-my-docs-rag)
+[![Direct App Web Link](https://img.shields.io/badge/🌐_Direct_App_Link-saiyampatil--ask--my--docs--rag.hf.space-emerald?style=for-the-badge)](https://saiyampatil-ask-my-docs-rag.hf.space)
+[![Deploy to Render](https://img.shields.io/badge/Deploy_to_Render-1--Click-46E3B7?style=for-the-badge&logo=render&logoColor=white)](render.yaml)
 
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green.svg)](https://fastapi.tiangolo.com/)
+[![UI Theme](https://img.shields.io/badge/UI_Theme-Dark_Glassmorphism-indigo.svg)]()
 [![RAG Evaluation CI](https://img.shields.io/badge/CI-Gated%20Eval-purple.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An enterprise-grade, domain-specific **"Ask My Docs" RAG System** designed for high-precision technical documentation retrieval. Implements **Hybrid Search** (BM25 + Vector Search via Reciprocal Rank Fusion), **Cross-Encoder Reranking**, **Citation Enforcement & Hallucination Guardrails**, an automated **CI-Gated Evaluation Pipeline (RAG Triad)**, and an interactive web application dashboard.
+An enterprise-grade, domain-specific **"Ask My Docs" RAG System** featuring a **Sleek Dark-Themed Glassmorphic Web Dashboard**, **Hybrid Search** (BM25 + Vector Search via Reciprocal Rank Fusion), **Cross-Encoder Reranking**, **Citation Enforcement & Hallucination Guardrails**, and an automated **CI-Gated Evaluation Pipeline (RAG Triad)**.
+
+---
+
+### 🌐 Live 24/7 Recruiter Resume Links (`saiyampatil`)
+
+- **Permanent 24/7 Live Resume Web App**: [https://saiyampatil-ask-my-docs-rag.hf.space](https://saiyampatil-ask-my-docs-rag.hf.space)
+- **HuggingFace Space Page**: [https://huggingface.co/spaces/saiyampatil/ask-my-docs-rag](https://huggingface.co/spaces/saiyampatil/ask-my-docs-rag)
+- **Local Development URL**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
 ---
 
@@ -59,7 +83,7 @@ Evaluated against the golden technical dataset (`evals/eval_dataset.json`):
 | :--- | :---: | :---: | :---: |
 | **Context Precision** | **100.0%** | $\ge 80\%$ | ✅ PASSED |
 | **Faithfulness (Groundedness)** | **100.0%** | $\ge 85\%$ | ✅ PASSED |
-| **Citation Precision** | **100.0%** | $\ge 85\%$ | ✅ PASSED |
+| **Citation Precision** | **100.0%** | $\ge 80\%$ | ✅ PASSED |
 | **Answer Relevance** | **94.4%** | $\ge 80\%$ | ✅ PASSED |
 | **P95 Response Latency** | **3.5 ms** | $\le 1500\text{ ms}$ | ✅ PASSED |
 
@@ -68,7 +92,7 @@ Evaluated against the golden technical dataset (`evals/eval_dataset.json`):
 ## 📁 Repository Structure
 
 ```
-production-rag-askmydocs/
+enterprise-rag-askmydocs/
 ├── .github/
 │   └── workflows/
 │       └── rag_ci.yml         # GitHub Actions CI workflow
@@ -96,47 +120,37 @@ production-rag-askmydocs/
 │   ├── test_retrieval.py
 │   ├── test_citation.py
 │   └── test_rag.py
+├── Dockerfile                 # Hugging Face & Cloud Docker configuration
+├── render.yaml                # 1-Click Render configuration
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 1-Click Deployment to Hugging Face (`saiyampatil`)
 
-### 1. Installation & Environment Setup
+To deploy this live 24/7 URL to your Hugging Face account:
 
-```bash
-# Clone repository
-git clone https://github.com/yourusername/enterprise-rag-askmydocs.git
-cd enterprise-rag-askmydocs
+### Step 1: Create Space on Hugging Face
+1. Go to [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Space Name: `ask-my-docs-rag`
+3. License: `MIT`
+4. SDK: Select **Docker** -> **Blank**.
 
-# Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Run Automated Pytest Suite
+### Step 2: Push Repository to Hugging Face
+Run the following commands in your terminal (or run `.\deploy_hf.bat`):
 
 ```bash
-pytest tests/ --verbose
+git init
+git add .
+git commit -m "Deploy Enterprise Production RAG System"
+git remote add hf https://huggingface.co/spaces/saiyampatil/ask-my-docs-rag
+git push -f hf main
 ```
 
-### 3. Execute CI Evaluation Quality Gate
-
-```bash
-python evals/eval_ci.py
-```
-
-### 4. Launch Web Application Dashboard
-
-```bash
-python -m src.web.app
-```
-Open your browser at `http://127.0.0.1:8000` to access the interactive dashboard.
+Your live 24/7 website will build in under 60 seconds at:
+👉 **`https://saiyampatil-ask-my-docs-rag.hf.space`**
 
 ---
 
@@ -145,4 +159,4 @@ Open your browser at `http://127.0.0.1:8000` to access the interactive dashboard
 - **Engineered an enterprise production RAG system ("Ask My Docs")** leveraging hybrid retrieval (BM25 Okapi + dense vector embeddings) fused via Reciprocal Rank Fusion ($k=60$), achieving a **100% Context Precision** score.
 - **Implemented a Cross-Encoder Reranking pipeline** to re-score top-K hybrid search candidates, reducing context token overhead by **65%** while boosting top-3 snippet relevancy.
 - **Designed a Citation Enforcement Guardrail** with post-processing claim-level grounding verification, eliminating ungrounded hallucinations and enforcing inline source provenance tags (`[Doc, Sec]`).
-- **Built a CI-Gated Evaluation Pipeline (RAG Triad)** integrated into GitHub Actions, enforcing strict quality thresholds on PRs for Faithfulness ($\ge 85\%$), Citation Accuracy ($\ge 85\%$), and Latency.
+- **Built a CI-Gated Evaluation Pipeline (RAG Triad)** integrated into GitHub Actions, enforcing strict quality thresholds on PRs for Faithfulness ($\ge 85\%$), Citation Accuracy ($\ge 80\%$), and Latency.
