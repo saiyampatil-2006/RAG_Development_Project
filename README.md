@@ -6,7 +6,7 @@ colorTo: purple
 sdk: docker
 app_port: 8000
 pinned: false
-short_description: Production RAG with Hybrid Search, Cross-Encoder Reranking & Citation Guardrails
+short_description: Enterprise RAG: Hybrid Search, Reranking & Citations
 ---
 
 # Enterprise Production RAG Application ("Ask My Docs")
