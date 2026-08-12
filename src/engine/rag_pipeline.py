@@ -28,6 +28,13 @@ class RAGPipeline:
         self.reranker = CrossEncoderReranker()
         self.citation_guardrail = CitationGuardrail()
         self.chunks: List[DocumentChunk] = []
+        self._cache: Dict[str, RAGPipelineResult] = {}
+        self.metrics = {
+            "total_queries": 0,
+            "cache_hits": 0,
+            "total_latency_ms": 0.0,
+            "documents_indexed": 0
+        }
 
         if docs_dir and os.path.exists(docs_dir):
             self.load_directory(docs_dir)
@@ -42,6 +49,8 @@ class RAGPipeline:
                     all_chunks.extend(chunks)
         self.chunks = all_chunks
         self.retriever.index(self.chunks)
+        self._cache.clear()
+        self.metrics["documents_indexed"] = len(set(c.doc_name for c in self.chunks))
 
     def add_document(self, filename: str, content: str):
         lines = content.splitlines(keepends=True)
@@ -49,7 +58,24 @@ class RAGPipeline:
         new_chunks = self.ingestor.chunk_lines(lines, doc_id=doc_id, doc_name=filename)
         self.chunks.extend(new_chunks)
         self.retriever.index(self.chunks)
+        self._cache.clear()
+        self.metrics["documents_indexed"] = len(set(c.doc_name for c in self.chunks))
         return len(new_chunks)
+
+    def remove_document(self, doc_name: str) -> int:
+        initial_len = len(self.chunks)
+        self.chunks = [c for c in self.chunks if c.doc_name.lower() != doc_name.lower()]
+        removed_count = initial_len - len(self.chunks)
+        self.retriever.index(self.chunks)
+        self._cache.clear()
+        self.metrics["documents_indexed"] = len(set(c.doc_name for c in self.chunks))
+        return removed_count
+
+    def clear_documents(self):
+        self.chunks.clear()
+        self.retriever.index([])
+        self._cache.clear()
+        self.metrics["documents_indexed"] = 0
 
     def generate_grounded_answer_local(self, query: str, context_chunks: List[DocumentChunk]) -> str:
         """
@@ -75,27 +101,39 @@ class RAGPipeline:
             for s in sentences:
                 s_words = set([w.lower()[:5] for w in re.findall(r"\w+", s)])
                 overlap = len(q_words.intersection(s_words))
-                if overlap > 0:
-                    best_sentences.append((s, overlap))
+                best_sentences.append((s, overlap))
 
             best_sentences.sort(key=lambda x: x[1], reverse=True)
 
-            if best_sentences:
-                selected_text = best_sentences[0][0]
-            elif sentences:
-                selected_text = sentences[0]
-            else:
-                continue
+            # Take top 1-2 relevant sentences from this chunk
+            selected = [b[0] for b in best_sentences[:2] if b[1] > 0] or ([best_sentences[0][0]] if best_sentences else [])
 
-            # Ensure clean single-line sentence format
-            selected_text = " ".join(selected_text.split())
-            citation_tag = f"[Doc: {chunk.doc_name}, Sec: {chunk.section_title}]"
-            key_facts.append(f"{selected_text} {citation_tag}")
+            for selected_text in selected:
+                selected_text = " ".join(selected_text.split())
+                citation_tag = f"[Doc: {chunk.doc_name}, Sec: {chunk.section_title}]"
+                key_facts.append(f"{selected_text} {citation_tag}")
 
-        top_facts = key_facts[:1] if key_facts else []
+        # Aggregate top distinct key facts across chunks (up to 3)
+        seen_texts = set()
+        top_facts = []
+        for fact in key_facts:
+            raw_claim = re.sub(r"\[Doc:[^\]]+\]", "", fact).strip()
+            if raw_claim not in seen_texts:
+                seen_texts.add(raw_claim)
+                top_facts.append(f"- {fact}")
+                if len(top_facts) >= 3:
+                    break
+
+        if not top_facts and context_chunks:
+            c = context_chunks[0]
+            raw_lines = [l.strip() for l in c.content.splitlines() if l.strip() and not l.strip().startswith("#")]
+            fallback_text = raw_lines[0] if raw_lines else c.content[:150]
+            fallback_text = " ".join(fallback_text.split())
+            top_facts = [f"- {fallback_text} [Doc: {c.doc_name}, Sec: {c.section_title}]"]
+
         answer = (
             f"Based on the enterprise specification:\n\n"
-            + "\n\n".join(top_facts)
+            + "\n".join(top_facts)
         )
         return answer
 
@@ -110,6 +148,14 @@ class RAGPipeline:
         use_gemini: bool = False,
         api_key: Optional[str] = None
     ) -> RAGPipelineResult:
+        cache_key = f"{query_str.strip().lower()}:{top_k_hybrid}:{top_n_rerank}:{use_gemini}"
+        self.metrics["total_queries"] += 1
+
+        if cache_key in self._cache and not use_gemini:
+            self.metrics["cache_hits"] += 1
+            cached_res = self._cache[cache_key]
+            return cached_res
+
         start_time = time.time()
 
         # Step 1: Hybrid Retrieval (BM25 + Vector + RRF)
@@ -205,7 +251,7 @@ class RAGPipeline:
                 "final_score": rc["final_score"]
             })
 
-        return RAGPipelineResult(
+        result = RAGPipelineResult(
             query=query_str,
             answer=answer_text,
             retrieved_chunks=retrieved_serialized,
@@ -214,3 +260,22 @@ class RAGPipeline:
             latency_ms=latency_ms,
             generation_mode=gen_mode
         )
+
+        self.metrics["total_latency_ms"] += latency_ms
+        if not use_gemini:
+            self._cache[cache_key] = result
+
+        return result
+
+    def get_metrics(self) -> Dict[str, Any]:
+        total_q = self.metrics["total_queries"]
+        avg_lat = round(self.metrics["total_latency_ms"] / total_q, 2) if total_q > 0 else 0.0
+        hit_rate = round((self.metrics["cache_hits"] / total_q) * 100, 1) if total_q > 0 else 0.0
+        return {
+            "total_queries": total_q,
+            "cache_hits": self.metrics["cache_hits"],
+            "cache_hit_rate_pct": hit_rate,
+            "avg_latency_ms": avg_lat,
+            "total_chunks_indexed": len(self.chunks),
+            "total_documents_indexed": self.metrics["documents_indexed"]
+        }

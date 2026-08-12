@@ -68,6 +68,17 @@ def get_documents():
         })
     return {"documents": result, "total_chunks": len(rag_pipeline.chunks)}
 
+@app.get("/api/documents/{doc_name}")
+def get_document_detail(doc_name: str):
+    doc_chunks = [c.model_dump() for c in rag_pipeline.chunks if c.doc_name.lower() == doc_name.lower()]
+    if not doc_chunks:
+        raise HTTPException(status_code=404, detail=f"Document '{doc_name}' not found")
+    return {
+        "doc_name": doc_name,
+        "chunk_count": len(doc_chunks),
+        "chunks": doc_chunks
+    }
+
 @app.post("/api/documents/upload")
 def upload_document(req: DocumentIngestRequest):
     if not req.filename or not req.content:
@@ -75,6 +86,31 @@ def upload_document(req: DocumentIngestRequest):
 
     chunks_added = rag_pipeline.add_document(req.filename, req.content)
     return {"message": f"Successfully indexed '{req.filename}'", "chunks_added": chunks_added, "total_chunks": len(rag_pipeline.chunks)}
+
+@app.delete("/api/documents/{doc_name}")
+def delete_document(doc_name: str):
+    removed = rag_pipeline.remove_document(doc_name)
+    if removed == 0:
+        raise HTTPException(status_code=404, detail=f"Document '{doc_name}' not found in index")
+    return {"message": f"Successfully removed document '{doc_name}' ({removed} chunks deleted)", "total_chunks": len(rag_pipeline.chunks)}
+
+@app.post("/api/documents/clear")
+def clear_all_documents():
+    rag_pipeline.clear_documents()
+    return {"message": "Successfully cleared all documents from RAG index", "total_chunks": 0}
+
+@app.get("/api/health")
+def get_health():
+    return {
+        "status": "healthy",
+        "service": "Enterprise RAG AskMyDocs",
+        "version": "1.0.0",
+        "chunks_indexed": len(rag_pipeline.chunks)
+    }
+
+@app.get("/api/metrics")
+def get_metrics():
+    return rag_pipeline.get_metrics()
 
 @app.get("/api/eval/run")
 def run_eval_suite():

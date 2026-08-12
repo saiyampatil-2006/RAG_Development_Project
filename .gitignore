@@ -5,8 +5,10 @@ __pycache__/
 *.db
 *.sqlite
 .env
+.venv/
 venv/
 env/
 dist/
 build/
 .vector_cache/
+scratch/

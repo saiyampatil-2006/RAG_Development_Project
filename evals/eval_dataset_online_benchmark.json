@@ -1,0 +1,72 @@
+[
+  {
+    "id": "online_q1",
+    "query": "How do you import and use CORSMiddleware in FastAPI to allow cross-origin requests?",
+    "target_doc": "fastapi_cors.md",
+    "target_section": "Use `CORSMiddleware` { #use-corsmiddleware }",
+    "expected_keywords": ["CORSMiddleware", "middleware", "allow_origins"]
+  },
+  {
+    "id": "online_q2",
+    "query": "What defines an HTTP origin according to the CORS specification?",
+    "target_doc": "fastapi_cors.md",
+    "target_section": "Origin { #origin }",
+    "expected_keywords": ["protocol", "domain", "port"]
+  },
+  {
+    "id": "online_q3",
+    "query": "What automatic interactive API documentation interface is provided by FastAPI at /docs?",
+    "target_doc": "fastapi_first_steps.md",
+    "target_section": "Interactive API docs { #interactive-api-docs }",
+    "expected_keywords": ["Swagger UI", "interactive", "docs"]
+  },
+  {
+    "id": "online_q4",
+    "query": "What standard schema specification does FastAPI generate for API definitions?",
+    "target_doc": "fastapi_first_steps.md",
+    "target_section": "OpenAPI { #openapi }",
+    "expected_keywords": ["OpenAPI", "JSON Schema", "specification"]
+  },
+  {
+    "id": "online_q5",
+    "query": "What encryption standard is required for customer PII data at rest?",
+    "target_doc": "cloud_sec_policy.md",
+    "target_section": "2.1 Customer PII & Financial Data",
+    "expected_keywords": ["envelope encryption", "CMEK", "Cloud KMS"]
+  },
+  {
+    "id": "online_q6",
+    "query": "What is the rate limit for Enterprise Merchant Tier API keys?",
+    "target_doc": "fintech_api_spec.md",
+    "target_section": "1.1 Rate Limiting",
+    "expected_keywords": ["5,000 requests", "minute"]
+  },
+  {
+    "id": "online_q7",
+    "query": "Which active-active AWS regions host the enterprise multi-region platform?",
+    "target_doc": "enterprise_architecture.md",
+    "target_section": "1. High Availability & Multi-Region Topology",
+    "expected_keywords": ["us-east-1", "eu-west-1"]
+  },
+  {
+    "id": "online_q8",
+    "query": "What target chunk size and overlap window are used in header-aware document chunking?",
+    "target_doc": "rag_engine_architecture.md",
+    "target_section": "1. Header-Aware Document Ingestion & Chunking",
+    "expected_keywords": ["350 words", "50-word"]
+  },
+  {
+    "id": "online_q9",
+    "query": "How does the settlement gateway enforce request idempotency?",
+    "target_doc": "fintech_api_spec.md",
+    "target_section": "2.2 Idempotency Rules",
+    "expected_keywords": ["idempotency_key", "Redis", "TTL"]
+  },
+  {
+    "id": "online_q10",
+    "query": "What alternative API documentation interface is available at /redoc?",
+    "target_doc": "fastapi_first_steps.md",
+    "target_section": "Alternative API docs { #alternative-api-docs }",
+    "expected_keywords": ["ReDoc", "redoc"]
+  }
+]

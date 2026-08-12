@@ -47,8 +47,8 @@ class CitationGuardrail:
                 chunk_by_doc[doc_key] = []
             chunk_by_doc[doc_key].append(chunk.content)
 
-        # Split into claim blocks (preserving citation tags attached to sentences)
-        sentences = re.split(r"(?<=\])\s+|(?<=[.!?])\s+(?!\[Doc:)|\n+", answer_text)
+        # Split into claim lines (preserving citation tags attached to sentences)
+        sentences = [line.strip() for line in answer_text.splitlines() if line.strip()]
 
         for sent in sentences:
             sent_citations = self.extract_citations(sent)

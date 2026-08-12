@@ -1,10 +1,12 @@
 import math
 import re
+from functools import lru_cache
 from typing import List, Dict, Tuple, Any
 from rank_bm25 import BM25Okapi
 import numpy as np
 from src.engine.ingestion import DocumentChunk
 
+@lru_cache(maxsize=4096)
 def stem_word(w: str) -> str:
     w = w.lower()
     if len(w) > 4:
@@ -22,10 +24,18 @@ def tokenize(text: str) -> List[str]:
     return [stem_word(w) for w in words]
 
 
+def tokenize_chunk(chunk: DocumentChunk) -> List[str]:
+    """Tokenize chunk content with section title weighting for structural relevance."""
+    body_tokens = tokenize(chunk.content)
+    # Give 2x weight boost to section title words
+    sec_tokens = tokenize(chunk.section_title) * 2
+    return body_tokens + sec_tokens
+
+
 class DenseVectorStore:
     """
     In-memory vector store supporting cosine similarity retrieval over document chunks.
-    Uses TF-IDF + n-gram semantic embeddings for fast, zero-dependency, reproducible retrieval.
+    Uses sublinear TF-IDF + section header weighting for fast, reproducible retrieval.
     """
     def __init__(self):
         self.chunks: List[DocumentChunk] = []
@@ -36,11 +46,14 @@ class DenseVectorStore:
     def index(self, chunks: List[DocumentChunk]):
         self.chunks = chunks
         if not chunks:
+            self.vocab = {}
+            self.idf = np.array([])
+            self.chunk_vectors = np.array([])
             return
 
         # Build vocabulary
         word_doc_freq: Dict[str, int] = {}
-        corpus_tokens = [tokenize(c.content) for c in chunks]
+        corpus_tokens = [tokenize_chunk(c) for c in chunks]
 
         for tokens in corpus_tokens:
             unique_words = set(tokens)
@@ -51,21 +64,26 @@ class DenseVectorStore:
         num_docs = len(chunks)
         vocab_size = len(self.vocab)
 
-        # IDF calculation
+        # IDF calculation with smoothing
         idf_vals = np.zeros(vocab_size, dtype=np.float32)
         for w, idx in self.vocab.items():
             df = word_doc_freq[w]
-            idf_vals[idx] = math.log((num_docs + 1) / (df + 1)) + 1.0
+            idf_vals[idx] = math.log((num_docs + 1.0) / (df + 1.0)) + 1.0
         self.idf = idf_vals
 
-        # Document Vectors
+        # Document Vectors using Sublinear TF: (1 + log(tf)) * IDF
         vectors = np.zeros((num_docs, vocab_size), dtype=np.float32)
         for d_idx, tokens in enumerate(corpus_tokens):
+            term_counts: Dict[int, int] = {}
             for t in tokens:
                 if t in self.vocab:
-                    vectors[d_idx, self.vocab[t]] += 1.0
-            # Multiply TF * IDF
-            vectors[d_idx] = vectors[d_idx] * self.idf
+                    v_idx = self.vocab[t]
+                    term_counts[v_idx] = term_counts.get(v_idx, 0) + 1
+
+            for v_idx, count in term_counts.items():
+                sublinear_tf = 1.0 + math.log(count)
+                vectors[d_idx, v_idx] = sublinear_tf * self.idf[v_idx]
+
             # L2 Normalize
             norm = np.linalg.norm(vectors[d_idx])
             if norm > 0:
@@ -74,16 +92,24 @@ class DenseVectorStore:
         self.chunk_vectors = vectors
 
     def search(self, query: str, top_k: int = 10) -> List[Tuple[DocumentChunk, float]]:
-        if self.chunk_vectors.size == 0:
+        if self.chunk_vectors.size == 0 or not self.vocab:
             return []
 
         q_tokens = tokenize(query)
-        q_vec = np.zeros(len(self.vocab), dtype=np.float32)
+        q_counts: Dict[int, int] = {}
         for t in q_tokens:
             if t in self.vocab:
-                q_vec[self.vocab[t]] += 1.0
+                v_idx = self.vocab[t]
+                q_counts[v_idx] = q_counts.get(v_idx, 0) + 1
 
-        q_vec = q_vec * self.idf
+        if not q_counts:
+            # Fallback if no query tokens in vocab: return first top_k chunks with score 0
+            return [(self.chunks[i], 0.0) for i in range(min(top_k, len(self.chunks)))]
+
+        q_vec = np.zeros(len(self.vocab), dtype=np.float32)
+        for v_idx, count in q_counts.items():
+            q_vec[v_idx] = (1.0 + math.log(count)) * self.idf[v_idx]
+
         q_norm = np.linalg.norm(q_vec)
         if q_norm > 0:
             q_vec = q_vec / q_norm
@@ -107,9 +133,11 @@ class HybridRetriever:
     def index(self, chunks: List[DocumentChunk]):
         self.chunks = chunks
         if not chunks:
+            self.bm25 = None
+            self.vector_store.index([])
             return
 
-        tokenized_corpus = [tokenize(c.content) for c in chunks]
+        tokenized_corpus = [tokenize_chunk(c) for c in chunks]
         self.bm25 = BM25Okapi(tokenized_corpus)
         self.vector_store.index(chunks)
 
@@ -141,21 +169,29 @@ class HybridRetriever:
         sparse_ranks: Dict[str, int] = {}
         sparse_scores: Dict[str, float] = {}
         for rank, (chunk, score) in enumerate(sparse_results, start=1):
-            sparse_ranks[chunk.chunk_id] = rank
-            sparse_scores[chunk.chunk_id] = score
+            if score > 0:
+                sparse_ranks[chunk.chunk_id] = rank
+                sparse_scores[chunk.chunk_id] = score
 
         dense_ranks: Dict[str, int] = {}
         dense_scores: Dict[str, float] = {}
         for rank, (chunk, score) in enumerate(dense_results, start=1):
-            dense_ranks[chunk.chunk_id] = rank
-            dense_scores[chunk.chunk_id] = score
+            if score > 0:
+                dense_ranks[chunk.chunk_id] = rank
+                dense_scores[chunk.chunk_id] = score
 
         # Map all candidate chunks
         all_chunk_ids = set(sparse_ranks.keys()).union(set(dense_ranks.keys()))
+        if not all_chunk_ids and self.chunks:
+            # Fallback if no matching terms: use first candidate_k chunks
+            all_chunk_ids = {c.chunk_id for c in self.chunks[:candidate_k]}
+
         chunk_map = {c.chunk_id: c for c in self.chunks}
 
         fused_results = []
         for cid in all_chunk_ids:
+            if cid not in chunk_map:
+                continue
             chunk = chunk_map[cid]
             s_rank = sparse_ranks.get(cid, 999)
             d_rank = dense_ranks.get(cid, 999)
@@ -175,3 +211,4 @@ class HybridRetriever:
         # Sort by highest RRF score
         fused_results.sort(key=lambda x: x["rrf_score"], reverse=True)
         return fused_results[:top_k]
+

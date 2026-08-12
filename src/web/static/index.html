@@ -1,231 +1,316 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Production RAG - Ask My Docs</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask My Docs // Earth & Deep Space 3D RAG</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 3D Design System Stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Three.js WebGL Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-  <div class="app-container">
-    <!-- Header -->
-    <header class="navbar">
-      <div class="logo">
-        <span class="logo-icon">⚡</span>
-        <div class="logo-text">
-          <h1>Ask My Docs <span class="badge-prod">Enterprise RAG</span> <a href="http://127.0.0.1:8000" target="_blank" class="badge-demo-live"><span class="pulse-dot"></span> Live Demo</a></h1>
-          <p class="subtitle">Hybrid Search (BM25 + Vector) • Cross-Encoder Rerank • Citation Enforcement • CI-Gated</p>
-        </div>
-      </div>
-      <nav class="nav-tabs">
-        <button class="nav-btn active" data-tab="tab-playground">💬 Playground</button>
-        <button class="nav-btn" data-tab="tab-kb">📁 Knowledge Base</button>
-        <button class="nav-btn" data-tab="tab-architecture">📐 Architecture</button>
-        <button class="nav-btn" data-tab="tab-evals">📊 CI & Evals</button>
-      </nav>
-    </header>
+    <!-- 3D Earth Globe & Deep Space Canvas -->
+    <canvas id="bgCanvas"></canvas>
+    
+    <!-- Ambient Space Overlay -->
+    <div class="bg-ambient-overlay"></div>
 
-
-    <!-- Main Content Area -->
-    <main class="content-wrapper">
-      
-      <!-- TAB 1: ASK PLAYGROUND -->
-      <section id="tab-playground" class="tab-content active">
-        <div class="search-box-card">
-          <div class="search-input-wrapper">
-            <input type="text" id="query-input" placeholder="Ask a question about enterprise cloud security, fintech settlement APIs, or platform architecture..." />
-            <button id="btn-submit-query" class="btn-primary">Ask Docs 🚀</button>
-          </div>
-          
-          <div class="sample-queries">
-            <span class="sample-label">Sample Enterprise Queries:</span>
-            <button class="chip-query" data-query="What encryption standard is required for customer PII data at rest?">🔐 PII Encryption Standard</button>
-            <button class="chip-query" data-query="What is the rate limit for Enterprise Merchant Tier API keys?">⚡ Merchant Rate Limits</button>
-            <button class="chip-query" data-query="How does the gateway enforce idempotency on instant settlement POST requests?">🔄 Settlement Idempotency</button>
-            <button class="chip-query" data-query="What retry schedule is used before sending failed webhooks to the Dead Letter Queue?">📦 Webhook Retry Schedule</button>
-          </div>
-
-          <div class="settings-bar">
-            <label class="toggle-control">
-              <input type="checkbox" id="chk-use-gemini">
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">Use Live Gemini API (gemini-2.5-flash)</span>
-            </label>
-            <div id="gemini-key-input-wrap" class="hidden">
-              <input type="password" id="gemini-api-key" placeholder="Optional: GEMINI_API_KEY override" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Loader -->
-        <div id="query-loader" class="loader-container hidden">
-          <div class="spinner"></div>
-          <p>Running Hybrid Search (BM25 + Vector) ➔ Cross-Encoder Reranker ➔ Citation Guardrail...</p>
-        </div>
-
-        <!-- Results Display -->
-        <div id="results-wrapper" class="results-layout hidden">
-          
-          <!-- Column Left: Generated Grounded Answer & Citation Report -->
-          <div class="main-answer-card">
-            <div class="card-header">
-              <h2>Grounded System Response</h2>
-              <span id="badge-gen-mode" class="badge-info">Local Grounded Engine</span>
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Top Glassmorphic Navigation Bar -->
+        <header class="navbar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-earth-americas"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>Ask My Docs <span>// Earth & Space 3D</span></h1>
+                    <p>Hybrid Search • Cross-Encoder Rerank • Grounded Guardrails</p>
+                </div>
             </div>
 
-            <div id="answer-body" class="answer-body"></div>
-
-            <div class="citation-guardrail-summary">
-              <h3>🛡️ Citation Enforcement & Grounding Report</h3>
-              <div class="metrics-row">
+            <!-- Live Metrics Header -->
+            <div class="nav-metrics">
                 <div class="metric-pill">
-                  <span class="metric-val" id="val-faithfulness">0%</span>
-                  <span class="metric-lbl">Faithfulness</span>
+                    <span class="status-dot"></span>
+                    <span class="metric-label">Status:</span>
+                    <span class="metric-val" id="navStatus">ONLINE</span>
                 </div>
                 <div class="metric-pill">
-                  <span class="metric-val" id="val-cit-precision">0%</span>
-                  <span class="metric-lbl">Citation Precision</span>
+                    <i class="fa-solid fa-cubes text-muted"></i>
+                    <span class="metric-label">Chunks:</span>
+                    <span class="metric-val" id="navChunks">--</span>
                 </div>
                 <div class="metric-pill">
-                  <span class="metric-val" id="val-cit-recall">0%</span>
-                  <span class="metric-lbl">Citation Recall</span>
+                    <i class="fa-solid fa-bolt text-muted"></i>
+                    <span class="metric-label">Avg Latency:</span>
+                    <span class="metric-val" id="navLatency">-- ms</span>
                 </div>
-                <div class="metric-pill">
-                  <span class="metric-val" id="val-latency">0 ms</span>
-                  <span class="metric-lbl">Latency</span>
+            </div>
+
+            <!-- Tab Switching Navigation -->
+            <nav class="nav-tabs">
+                <button class="tab-btn active" data-tab="tab-query">
+                    <i class="fa-solid fa-earth-americas"></i> Workspace
+                </button>
+                <button class="tab-btn" data-tab="tab-visualizer">
+                    <i class="fa-solid fa-diagram-project"></i> Hybrid Visualizer
+                </button>
+                <button class="tab-btn" data-tab="tab-knowledge">
+                    <i class="fa-solid fa-box-archive"></i> Knowledge Base
+                </button>
+                <button class="tab-btn" data-tab="tab-benchmark">
+                    <i class="fa-solid fa-gauge-high"></i> CI Benchmark
+                </button>
+            </nav>
+        </header>
+
+        <!-- VIEW 1: Query Workspace -->
+        <main class="tab-content active" id="tab-query">
+            <!-- Hero Sci-Fi Query Card -->
+            <section class="hero-query-card glass-panel">
+                <div class="hero-header">
+                    <div class="hero-title-badge">
+                        <i class="fa-solid fa-globe"></i> Interactive Earth Particle Engine
+                    </div>
+
+                    <!-- Gemini API Toggle Switch -->
+                    <div class="engine-selector">
+                        <label for="toggleGemini">
+                            <i class="fa-solid fa-microchip"></i> Gemini 2.5 Flash API
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" id="toggleGemini">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                 </div>
-              </div>
-              <div id="claims-verification-list" class="claims-list"></div>
+
+                <!-- Query Search Box -->
+                <div class="query-box-wrapper">
+                    <input type="text" id="queryInput" class="query-input" placeholder="Ask anything about your enterprise documents..." autocomplete="off">
+                    <button id="btnSearch" class="btn-dissolve-search">
+                        <span id="btnSearchText"><i class="fa-solid fa-earth-americas"></i> DISSOLVE & SEARCH</span>
+                    </button>
+                </div>
+
+                <!-- API Key Sub-input (Shown when Gemini toggled) -->
+                <div id="apiKeyWrapper" style="display: none; width: 100%;">
+                    <input type="password" id="apiKeyInput" class="form-input" placeholder="Optional: Enter GEMINI_API_KEY (leave blank if set in environment)">
+                </div>
+
+                <!-- Preset Sample Query Chips -->
+                <div class="preset-chips">
+                    <span class="chip-label"><i class="fa-solid fa-lightbulb"></i> Sample Queries:</span>
+                    <button class="chip" data-query="What is the header-aware chunking strategy?">Chunking Strategy</button>
+                    <button class="chip" data-query="How does Reciprocal Rank Fusion (RRF) combine search results?">RRF Hybrid Search</button>
+                    <button class="chip" data-query="Explain how Cross-Encoder reranking boosts context precision.">Cross-Encoder Rerank</button>
+                    <button class="chip" data-query="What citation guardrails are enforced against hallucinations?">Citation Guardrails</button>
+                </div>
+            </section>
+
+            <!-- Results Section Grid (Hidden until search is executed) -->
+            <div class="results-grid hidden-results" id="resultsGrid">
+                <!-- Grounded Answer Card -->
+                <div class="answer-card glass-panel">
+                    <div class="card-title">
+                        <span><i class="fa-solid fa-robot" style="color: var(--ghost-white);"></i> Grounded Answer</span>
+                        <div style="display: flex; gap: 0.6rem;">
+                            <span class="metric-pill" id="modeBadge" style="font-size: 0.72rem;">Local Grounded Engine</span>
+                            <span class="metric-pill" id="latencyBadge" style="font-size: 0.72rem; color: var(--ghost-white);">0.00 ms</span>
+                        </div>
+                    </div>
+                    
+                    <div id="answerBody" class="answer-body">
+                        Submit a query above to observe the 3D Earth particle sphere dissolve and retrieve grounded responses with inline citations...
+                    </div>
+                </div>
+
+                <!-- Side Inspection Column -->
+                <div class="side-inspection-column">
+                    <!-- Citation Guardrail Report -->
+                    <div class="mini-inspect-card glass-panel">
+                        <div class="card-title">
+                            <span><i class="fa-solid fa-shield-halved" style="color: var(--ghost-white);"></i> Citation Guardrail Report</span>
+                            <span id="guardrailStatus" class="status-passed">READY</span>
+                        </div>
+                        <div id="guardrailReportBody" style="font-size: 0.84rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.4rem;">
+                            <div>Grounding Status: <strong style="color: #fff;" id="reportGrounded">Passed</strong></div>
+                            <div>Citations Extracted: <strong style="color: var(--ghost-white);" id="reportCitationsCount">0</strong></div>
+                            <div>Hallucination Penalty: <strong style="color: var(--ghost-white);" id="reportPenalty">0.0</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Top Reranked Context Chunks -->
+                    <div class="mini-inspect-card glass-panel">
+                        <div class="card-title">
+                            <span><i class="fa-solid fa-layer-group" style="color: var(--ghost-white);"></i> Top Reranked Context</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="rerankCount">Top N=3</span>
+                        </div>
+                        <div class="chunk-list" id="rerankedChunkList">
+                            <div style="font-size: 0.84rem; color: var(--text-muted); padding: 0.5rem 0;">No query executed yet.</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-          </div>
+        </main>
 
-          <!-- Column Right: Reranked Chunks & Hybrid Search Breakdown -->
-          <div class="retrieval-breakdown-card">
-            <div class="card-header">
-              <h2>RAG Retrieval & Scoring Breakdown</h2>
-              <span class="badge-sub">Top Cross-Encoder Candidates</span>
+        <!-- VIEW 2: Hybrid Retrieval Visualizer -->
+        <main class="tab-content" id="tab-visualizer">
+            <section class="glass-panel" style="padding: 1.8rem;">
+                <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-diagram-project" style="color: var(--ghost-white);"></i> Hybrid Retrieval & Cross-Encoder Visualizer</h2>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">Exposes internal scoring steps for Sparse BM25 + Dense Vector Cosine Similarity -> Reciprocal Rank Fusion ($k=60$) -> Cross-Encoder Joint Reranking.</p>
+            </section>
+
+            <div class="visualizer-container" id="visualizerContainer">
+                <div class="vis-stage-card glass-panel">
+                    <div class="stage-badge">Stage 1: BM25 Sparse Terms</div>
+                    <h3 style="font-size: 1rem;">Term Frequency - Inverse Document Frequency</h3>
+                    <div class="vis-meter-list" id="bm25Meters">
+                        <p style="font-size: 0.84rem; color: var(--text-muted);">Run a query in the Workspace tab to inspect live scores.</p>
+                    </div>
+                </div>
+
+                <div class="vis-stage-card glass-panel">
+                    <div class="stage-badge">Stage 2: Dense Vector Search</div>
+                    <h3 style="font-size: 1rem;">Normalized Cosine Similarity</h3>
+                    <div class="vis-meter-list" id="denseMeters">
+                        <p style="font-size: 0.84rem; color: var(--text-muted);">Run a query in the Workspace tab to inspect live scores.</p>
+                    </div>
+                </div>
+
+                <div class="vis-stage-card glass-panel">
+                    <div class="stage-badge">Stage 3: Reciprocal Rank Fusion</div>
+                    <h3 style="font-size: 1rem;">RRF Score (k=60)</h3>
+                    <div class="vis-meter-list" id="rrfMeters">
+                        <p style="font-size: 0.84rem; color: var(--text-muted);">Run a query in the Workspace tab to inspect live scores.</p>
+                    </div>
+                </div>
             </div>
-            
-            <div id="chunks-list" class="chunks-accordion"></div>
-          </div>
+        </main>
 
-        </div>
-      </section>
+        <!-- VIEW 3: Knowledge Base & Ingestion -->
+        <main class="tab-content" id="tab-knowledge">
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem;">
+                <!-- Documents List -->
+                <section class="glass-panel" style="padding: 1.8rem;">
+                    <div class="card-title" style="margin-bottom: 1.2rem;">
+                        <span><i class="fa-solid fa-book" style="color: var(--ghost-white);"></i> Indexed Document Corpus</span>
+                        <button id="btnRefreshDocs" class="chip"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                    </div>
+                    <div id="docsList" style="display: flex; flex-direction: column; gap: 1rem;">
+                        <p style="font-size: 0.88rem; color: var(--text-muted);">Loading indexed documents...</p>
+                    </div>
+                </section>
 
-      <!-- TAB 2: KNOWLEDGE BASE -->
-      <section id="tab-kb" class="tab-content">
-        <div class="kb-header">
-          <div>
-            <h2>Indexed Enterprise Knowledge Base</h2>
-            <p>Documents partitioned into header-aware semantic markdown chunks.</p>
-          </div>
-          <button id="btn-open-upload" class="btn-secondary">+ Add Document</button>
-        </div>
+                <!-- Document Upload Form -->
+                <section class="upload-card glass-panel">
+                    <h2 style="font-size: 1.2rem;"><i class="fa-solid fa-file-circle-plus" style="color: var(--ghost-white);"></i> Add Custom Document</h2>
+                    <p style="font-size: 0.84rem; color: var(--text-secondary);">Upload markdown or plain text documents to trigger header-aware chunking and 3D Earth particle pulse.</p>
 
-        <div id="kb-docs-grid" class="docs-grid"></div>
+                    <div class="form-group">
+                        <label for="docFilename">Document Filename (e.g. security_policy.md)</label>
+                        <input type="text" id="docFilename" class="form-input" placeholder="security_policy.md">
+                    </div>
 
-        <!-- Add Doc Modal -->
-        <div id="modal-upload" class="modal-overlay hidden">
-          <div class="modal-card">
-            <div class="modal-header">
-              <h3>Add Custom Document to Index</h3>
-              <button id="btn-close-upload" class="close-btn">&times;</button>
+                    <div class="form-group">
+                        <label for="docContent">Document Content (Markdown / Text)</label>
+                        <textarea id="docContent" class="form-textarea" placeholder="# Section Title&#10;Enter enterprise documentation details here..."></textarea>
+                    </div>
+
+                    <button id="btnUploadDoc" class="btn-primary">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> INDEX DOCUMENT
+                    </button>
+                </section>
             </div>
-            <div class="modal-body">
-              <input type="text" id="upload-filename" placeholder="Filename (e.g. disaster_recovery_plan.md)" />
-              <textarea id="upload-content" rows="8" placeholder="Paste Markdown content here..."></textarea>
+        </main>
+
+        <!-- VIEW 4: RAG Triad CI Benchmark -->
+        <main class="tab-content" id="tab-benchmark">
+            <section class="eval-card glass-panel">
+                <div class="card-title">
+                    <span><i class="fa-solid fa-chart-line" style="color: var(--ghost-white);"></i> Automated RAG Triad CI Benchmark Suite</span>
+                    <button id="btnRunEval" class="btn-primary" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-play"></i> RUN EVALUATION SUITE
+                    </button>
+                </div>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">Evaluates Context Precision, Faithfulness/Groundedness, Citation Accuracy, Answer Relevance, and Latency against golden CI test dataset.</p>
+
+                <table class="eval-table">
+                    <thead>
+                        <tr>
+                            <th>Evaluation Metric</th>
+                            <th>Measured Score</th>
+                            <th>CI Gate Threshold</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evalTableBody">
+                        <tr>
+                            <td><strong>Context Precision</strong></td>
+                            <td id="scoreContextPrec">--</td>
+                            <td>&ge; 80%</td>
+                            <td><span class="status-passed">PENDING</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Faithfulness (Groundedness)</strong></td>
+                            <td id="scoreFaithfulness">--</td>
+                            <td>&ge; 85%</td>
+                            <td><span class="status-passed">PENDING</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Citation Precision</strong></td>
+                            <td id="scoreCitation">--</td>
+                            <td>&ge; 80%</td>
+                            <td><span class="status-passed">PENDING</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Answer Relevance</strong></td>
+                            <td id="scoreRelevance">--</td>
+                            <td>&ge; 80%</td>
+                            <td><span class="status-passed">PENDING</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>P95 Latency</strong></td>
+                            <td id="scoreLatency">-- ms</td>
+                            <td>&le; 1500 ms</td>
+                            <td><span class="status-passed">PENDING</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <!-- Developer Credit Fixed Badge (Bottom Right) -->
+    <div class="dev-credit-badge glass-panel">
+        <div class="dev-credit-content">
+            <span class="dev-credit-label"><i class="fa-solid fa-code" style="color: var(--ghost-white);"></i> Developed by <strong style="color: #fff;">Saiyam Patil</strong></span>
+            <div class="dev-credit-links">
+                <a href="mailto:saiyampatil.in@gmail.com" class="dev-link" title="Email Saiyam Patil" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-solid fa-envelope"></i> saiyampatil.in@gmail.com
+                </a>
+                <span class="dev-divider">•</span>
+                <a href="https://www.linkedin.com/in/saiyam-patil" class="dev-link" title="LinkedIn Profile" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-brands fa-linkedin"></i> LinkedIn
+                </a>
             </div>
-            <div class="modal-footer">
-              <button id="btn-submit-upload" class="btn-primary">Index Document</button>
-            </div>
-          </div>
         </div>
-      </section>
+    </div>
 
-      <!-- TAB 3: PIPELINE ARCHITECTURE -->
-      <section id="tab-architecture" class="tab-content">
-        <div class="arch-card">
-          <h2>Enterprise Production RAG Architecture</h2>
-          <p>End-to-End Pipeline with BM25 + Vector Hybrid Retrieval, Reciprocal Rank Fusion, Cross-Encoder Reranking, and CI-Gated Evaluation.</p>
-
-          <div class="mermaid">
-            graph TD
-                A["📄 Raw Enterprise Docs (.md / .txt)"] --> B["✂️ Header-Aware Semantic Chunker"]
-                B --> C1["🔤 BM25 Sparse Indexer (rank_bm25)"]
-                B --> C2["🧠 Dense Vector Store (Cosine Embeddings)"]
-                
-                Q["❓ User Query"] --> C1
-                Q --> C2
-                
-                C1 --> D["🔀 Reciprocal Rank Fusion (RRF k=60)"]
-                C2 --> D
-                
-                D --> E["🎯 Cross-Encoder Reranker (Top-3 Selection)"]
-                E --> F["🤖 LLM Engine (Gemini / Grounded Engine)"]
-                F --> G["🛡️ Citation Enforcement & Verification"]
-                G --> H["✅ Grounded Response + Provenance Links"]
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: CI & EVALS DASHBOARD -->
-      <section id="tab-evals" class="tab-content">
-        <div class="evals-header">
-          <div>
-            <h2>CI-Gated Evaluation Suite (RAG Triad)</h2>
-            <p>Automated regression benchmarks checking Faithfulness, Context Precision, and Citation Accuracy against golden dataset.</p>
-          </div>
-          <button id="btn-run-eval" class="btn-primary">▶ Run Live CI Benchmark</button>
-        </div>
-
-        <div id="eval-metrics-row" class="eval-grid hidden">
-          <div class="eval-card">
-            <span class="eval-title">Context Precision</span>
-            <span id="eval-val-cp" class="eval-num">--</span>
-            <span class="eval-target">Quality Gate Target: &ge; 80%</span>
-          </div>
-          <div class="eval-card">
-            <span class="eval-title">Faithfulness (Groundedness)</span>
-            <span id="eval-val-faith" class="eval-num">--</span>
-            <span class="eval-target">Quality Gate Target: &ge; 85%</span>
-          </div>
-          <div class="eval-card">
-            <span class="eval-title">Citation Precision</span>
-            <span id="eval-val-cit" class="eval-num">--</span>
-            <span class="eval-target">Quality Gate Target: &ge; 85%</span>
-          </div>
-          <div class="eval-card">
-            <span class="eval-title">P95 Latency</span>
-            <span id="eval-val-lat" class="eval-num">--</span>
-            <span class="eval-target">Quality Gate Target: &le; 1500 ms</span>
-          </div>
-        </div>
-
-        <div id="eval-table-container" class="eval-table-card hidden">
-          <h3>Golden Test Cases Benchmark Results</h3>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Query</th>
-                <th>Target Document</th>
-                <th>Context Precision</th>
-                <th>Faithfulness</th>
-                <th>Latency</th>
-              </tr>
-            </thead>
-            <tbody id="eval-table-body"></tbody>
-          </table>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <script src="/static/app.js"></script>
+    <!-- Application Script Engine & Three.js Particle Loader -->
+    <script src="/static/js/particle_sphere.js"></script>
+    <script src="/static/app.js"></script>
 </body>
 </html>
